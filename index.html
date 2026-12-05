@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Footy Clicker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🏉 Footy Clicker</h1>
+      <div class="stats-bar">
+        <div class="stat">Club Funds: $<span id="money">0</span></div>
+        <div class="stat">Team Rating: <span id="team-rating">0</span> OVR</div>
+        <div class="stat">Per Click: $<span id="click-power">1</span></div>
+      </div>
+    </header>
+
+    <div class="mode-selector">
+      <button id="btn-freeplay" class="active" onclick="setMode('freeplay')">Free Play</button>
+      <button id="btn-season" onclick="setMode('season')">Season Mode (2:00)</button>
+    </div>
+
+    <div id="season-banner" class="hidden">
+      ⏱️ Time Left: <span id="timer">120</span>s | Season Clicks: <span id="season-clicks">0</span>
+    </div>
+
+    <main class="pitch">
+      <button id="sherrin-btn" onclick="kickSherrin()">🏉</button>
+      <p id="feedback-text">Tap the Sherrin to earn club funds!</p>
+    </main>
+
+    <section class="shop">
+      <h2>Recruit Players</h2>
+      <div id="player-list" class="player-grid"></div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
