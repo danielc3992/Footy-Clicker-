@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Footy Clicker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🏉 Footy Clicker</h1>
+      <div class="stats-bar">
+        <div class="stat">Club Funds: $<span id="money">0</span></div>
+        <div class="stat">Team Rating: <span id="team-rating">0</span> OVR</div>
+        <div class="stat">Per Click: $<span id="click-power">1</span></div>
+      </div>
+    </header>
+
+    <div class="mode-selector">
+      <button id="btn-freeplay" class="active" onclick="setMode('freeplay')">Free Play</button>
+      <button id="btn-season" onclick="setMode('season')">Season Mode (2:00)</button>
+    </div>
+
+    <div id="season-banner" class="hidden">
+      ⏱️ Time Left: <span id="timer">120</span>s | Season Clicks: <span id="season-clicks">0</span>
+    </div>
+
+    <main class="pitch">
+      <button id="sherrin-btn" onclick="kickSherrin()">🏉</button>
+      <p id="feedback-text">Tap the Sherrin to earn club funds!</p>
+    </main>
+
+    <section class="shop">
+      <h2>Recruit Players</h2>
+      <div id="player-list" class="player-grid"></div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #1b4d3e; /* Turf green */
+  color: white;
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+
+.container {
+  max-width: 700px;
+  margin: 0 auto;
+  background: #13382d;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+}
+
+.stats-bar {
+  display: flex;
+  justify-content: space-around;
+  background: #0d261e;
+  padding: 15px;
+  border-radius: 10px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.mode-selector button {
+  padding: 10px 20px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 0 5px;
+  background: #2c6e58;
+  color: white;
+}
+
+.mode-selector button.active {
+  background: #e63946; /* Sherrin red */
+  font-weight: bold;
+}
+
+#season-banner {
+  background: #ffb703;
+  color: #000;
+  font-weight: bold;
+  padding: 10px;
+  border-radius: 8px;
+  margin-top: 15px;
+  font-size: 1.2rem;
+}
+
+.hidden {
+  display: none;
+}
+
+.pitch {
+  margin: 30px 0;
+}
+
+#sherrin-btn {
+  font-size: 6rem;
+  background: radial-gradient(circle, #d62828, #9b111e);
+  border: 4px solid #fff;
+  border-radius: 50%;
+  width: 160px;
+  height: 160px;
+  cursor: pointer;
+  transition: transform 0.05s;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+}
+
+#sherrin-btn:active {
+  transform: scale(0.92);
+}
+
+.player-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.player-card {
+  background: #1e5645;
+  padding: 15px;
+  border-radius: 10px;
+  border: 2px solid #2c6e58;
+}
+
+.player-card button {
+  background: #ffb703;
+  color: #000;
+  border: none;
+  padding: 8px 15px;
+  font-weight: bold;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.player-card button:disabled {
+  background: #555;
+  color: #999;
+  cursor: not-allowed;
+}
+let money = 0;
+let clickPower = 1;
+let currentMode = 'freeplay';
+let timeLeft = 120;
+let seasonClicks = 0;
+let timerInterval = null;
+let seasonActive = false;
+
+// Roster of players you can recruit
+const players = [
+  { id: 1, name: "Rookie Forward", rating: 65, cost: 25, bonus: 2, owned: 0 },
+  { id: 2, name: "Midfield Engine", rating: 78, cost: 150, bonus: 10, owned: 0 },
+  { id: 3, name: "All-Australian Ruck", rating: 88, cost: 600, bonus: 35, owned: 0 },
+  { id: 4, name: "Brownlow Medallist", rating: 96, cost: 2500, bonus: 120, owned: 0 }
+];
+
+function kickSherrin() {
+  if (currentMode === 'season' && !seasonActive) {
+    startSeasonTimer();
+  }
+
+  if (currentMode === 'season' && timeLeft <= 0) {
+    return; // Stop clicking when time runs out
+  }
+
+  money += clickPower;
+
+  if (currentMode === 'season') {
+    seasonClicks++;
+    document.getElementById('season-clicks').innerText = seasonClicks;
+  }
+
+  updateUI();
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  clearInterval(timerInterval);
+  seasonActive = false;
+
+  document.getElementById('btn-freeplay').classList.toggle('active', mode === 'freeplay');
+  document.getElementById('btn-season').classList.toggle('active', mode === 'season');
+
+  const banner = document.getElementById('season-banner');
+  const feedback = document.getElementById('feedback-text');
+
+  if (mode === 'season') {
+    timeLeft = 120;
+    seasonClicks = 0;
+    banner.classList.remove('hidden');
+    document.getElementById('timer').innerText = timeLeft;
+    document.getElementById('season-clicks').innerText = seasonClicks;
+    feedback.innerText = "Click the Sherrin to start the 2-minute Season!";
+  } else {
+    banner.classList.add('hidden');
+    feedback.innerText = "Free Play: Tap the Sherrin to earn club funds!";
+  }
+}
+
+function startSeasonTimer() {
+  seasonActive = true;
+  document.getElementById('feedback-text').innerText = "GO! Click as fast as you can!";
+  
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById('timer').innerText = timeLeft;
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      seasonActive = false;
+      const bonusPrize = seasonClicks * 2; // End of season reward
+      money += bonusPrize;
+      document.getElementById('feedback-text').innerText = 
+        `Full Time! You got ${seasonClicks} disposals and earned a $${bonusPrize} Season Bonus!`;
+      updateUI();
+    }
+  }, 1000);
+}
+
+function buyPlayer(id) {
+  const player = players.find(p => p.id === id);
+  if (money >= player.cost) {
+    money -= player.cost;
+    player.owned++;
+    clickPower += player.bonus;
+    player.cost = Math.floor(player.cost * 1.4); // Price scales up
+    updateUI();
+  }
+}
+
+function calculateTeamRating() {
+  let totalRating = 0;
+  let totalPlayers = 0;
+  players.forEach(p => {
+    totalRating += p.rating * p.owned;
+    totalPlayers += p.owned;
+  });
+  return totalPlayers === 0 ? 0 : Math.round(totalRating / totalPlayers);
+}
+
+function updateUI() {
+  document.getElementById('money').innerText = money;
+  document.getElementById('click-power').innerText = clickPower;
+  document.getElementById('team-rating').innerText = calculateTeamRating();
+
+  const playerList = document.getElementById('player-list');
+  playerList.innerHTML = '';
+
+  players.forEach(player => {
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.innerHTML = `
+      <h3>${player.name}</h3>
+      <p>Rating: <strong>${player.rating} OVR</strong></p>
+      <p>Bonus: +$${player.bonus}/click</p>
+      <p>Signed: ${player.owned}</p>
+      <button onclick="buyPlayer(${player.id})" ${money < player.cost ? 'disabled' : ''}>
+        Sign ($${player.cost})
+      </button>
+    `;
+    playerList.appendChild(card);
+  });
+}
+
+// Initialize shop on page load
+updateUI();
